@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extreme Scattered Pop-up Quiz</title>
+  <style>
+    :root {
+      --bg-color: #0b132b;
+      --card-bg: #1c2541;
+      --accent: #6fffe9;
+      --text: #ffffff;
+      --error: #ff0055;
+      --success: #00f5d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      overflow: hidden; /* Lock scrollbars during chaos */
+    }
+
+    .quiz-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      z-index: 10;
+    }
+
+    .question-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .option-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      padding: 16px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    .option-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .feedback-msg {
+      margin-top: 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      min-height: 24px;
+    }
+
+    .feedback-msg.wrong {
+      color: var(--error);
+    }
+
+    .feedback-msg.correct {
+      color: var(--success);
+    }
+
+    /* Full-screen viewport container for pop-ups */
+    #scatter-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Individual pop-up windows */
+    .scatter-video {
+      position: absolute;
+      border: 3px solid var(--error);
+      border-radius: 8px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+      background: #000;
+      object-fit: cover;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-card">
+    <div class="question-title">Are you Gay?</div>
+
+    <div class="options-grid">
+      <button class="option-btn" data-correct="false">No</button>
+      <button class="option-btn" data-correct="true">Yes</button>
+      <button class="option-btn" data-correct="false">Maybe</button>
+      <button class="option-btn" data-correct="false">I don't know</button>
+    </div>
+
+    <div id="feedback" class="feedback-msg"></div>
+  </div>
+
+  <div id="scatter-container"></div>
+
+  <script>
+    const optionBtns = document.querySelectorAll('.option-btn');
+    const feedback = document.getElementById('feedback');
+    const scatterContainer = document.getElementById('scatter-container');
+
+    const VIDEO_SRC = "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster).mp4";
+    const TOTAL_POPUPS = 30; // High count for dense screen coverage
+    let spawnInterval = null;
+
+    function clearVideos() {
+      if (spawnInterval) clearInterval(spawnInterval);
+      scatterContainer.innerHTML = '';
+    }
+
+    function triggerExtremeScatter() {
+      clearVideos();
+
+      let spawnedCount = 0;
+      let finishedCount = 0;
+
+      // Burst out a new video every 80 milliseconds
+      spawnInterval = setInterval(() => {
+        if (spawnedCount >= TOTAL_POPUPS) {
+          clearInterval(spawnInterval);
+          return;
+        }
+
+        const video = document.createElement('video');
+        video.src = VIDEO_SRC;
+        video.className = 'scatter-video';
+        video.playsInline = true;
+
+        // Unmute only the very first video to keep clean audio
+        video.muted = (spawnedCount !== 0);
+
+        // 1. Randomize dimensions (ranging from 160px to 420px wide)
+        const randomWidth = Math.floor(Math.random() * 260) + 160;
+        const randomHeight = Math.floor(randomWidth * 0.5625); // 16:9 ratio
+        video.style.width = `${randomWidth}px`;
+        video.style.height = `${randomHeight}px`;
+
+        // 2. Allow placement across or slightly off screen edges
+        const randomTop = Math.floor(Math.random() * (window.innerHeight - 100)) - 50;
+        const randomLeft = Math.floor(Math.random() * (window.innerWidth - 100)) - 50;
+        video.style.top = `${randomTop}px`;
+        video.style.left = `${randomLeft}px`;
+
+        // 3. Randomize rotation (-35 to +35 degrees) and depth layer
+        const randomAngle = Math.floor(Math.random() * 70) - 35;
+        const randomZIndex = Math.floor(Math.random() * 100) + 100;
+        video.style.transform = `rotate(${randomAngle}deg)`;
+        video.style.zIndex = randomZIndex;
+
+        scatterContainer.appendChild(video);
+
+        video.play().catch(err => console.log("Autoplay error:", err));
+
+        // Track video completion
+        video.addEventListener('ended', () => {
+          finishedCount++;
+          if (finishedCount >= TOTAL_POPUPS) {
+            clearVideos();
+            feedback.textContent = "All videos finished. Try answering again!";
+            optionBtns.forEach(btn => btn.disabled = false);
+          }
+        });
+
+        spawnedCount++;
+      }, 80); // Speed of burst
+    }
+
+    optionBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.getAttribute('data-correct') === 'true';
+
+        if (isCorrect) {
+          clearVideos();
+          feedback.textContent = "Correct answer!";
+          feedback.className = "feedback-msg correct";
+        } else {
+          feedback.textContent = "Wrong answer! Pop-ups cascading...";
+          feedback.className = "feedback-msg wrong";
+
+          // Lock buttons during video sequence
+          optionBtns.forEach(b => b.disabled = true);
+
+          triggerExtremeScatter();
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
