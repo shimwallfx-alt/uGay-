@@ -1,232 +1,426 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Extreme Scattered Pop-up Quiz</title>
-  <style>
-    :root {
-      --bg-color: #0b132b;
-      --card-bg: #1c2541;
-      --accent: #6fffe9;
-      --text: #ffffff;
-      --error: #ff0055;
-      --success: #00f5d4;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>just answer the hell out of it</title>
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Three.js for 3D Hearts Animation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ff69b4; /* Pink Background */
+            color: #333333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>❤️</text></svg>"), auto;
+        }
 
-    body {
-      background-color: var(--bg-color);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-      overflow: hidden; /* Lock scrollbars during chaos */
-    }
+        /* 3D Hearts Canvas Background */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+        }
 
-    .quiz-card {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 28px;
-      max-width: 520px;
-      width: 100%;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      position: relative;
-      z-index: 10;
-    }
+        .card {
+            background-color: #ffffff;
+            padding: 40px 35px;
+            border-radius: 24px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+            max-width: 550px; /* Increased card size */
+            width: 90%;
+            text-align: center;
+            z-index: 10;
+            position: relative;
+        }
 
-    .question-title {
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-bottom: 20px;
-      text-align: center;
-    }
+        /* Larger Question Title */
+        h2 {
+            margin-bottom: 25px;
+            font-size: 2rem; /* Increased size */
+            line-height: 1.3;
+            color: #d81b60;
+        }
 
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px; /* Increased gap */
+            margin-bottom: 25px;
+            position: relative;
+            min-height: 160px;
+        }
 
-    .option-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: var(--text);
-      padding: 16px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
+        /* Larger Option Buttons */
+        .btn {
+            background-color: #ff4081;
+            color: #ffffff;
+            border: none;
+            padding: 18px 28px; /* Bigger padding */
+            border-radius: 16px;
+            font-size: 1.3rem; /* Bigger font size */
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.2s;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+        }
 
-    .option-btn:hover:not(:disabled) {
-      background: var(--accent);
-      color: #000;
-      border-color: var(--accent);
-    }
+        #btn-a {
+            position: relative;
+            z-index: 20;
+        }
 
-    .option-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+        .btn:hover {
+            background-color: #f50057;
+        }
 
-    .feedback-msg {
-      margin-top: 18px;
-      font-size: 1rem;
-      font-weight: 600;
-      text-align: center;
-      min-height: 24px;
-    }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
-    .feedback-msg.wrong {
-      color: var(--error);
-    }
+        /* CAPTCHA Styles */
+        .captcha-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 25px;
+        }
 
-    .feedback-msg.correct {
-      color: var(--success);
-    }
+        .captcha-checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
 
-    /* Full-screen viewport container for pop-ups */
-    #scatter-container {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 9999;
-    }
+        .captcha-checkbox-container input {
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+        }
 
-    /* Individual pop-up windows */
-    .scatter-video {
-      position: absolute;
-      border: 3px solid var(--error);
-      border-radius: 8px;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
-      background: #000;
-      object-fit: cover;
-      pointer-events: none;
-    }
-  </style>
+        .captcha-logo {
+            font-size: 0.85rem;
+            color: #777;
+            text-align: right;
+        }
+
+        #feedback {
+            font-weight: bold;
+            font-size: 1.4rem;
+            min-height: 32px;
+            color: #d81b60;
+        }
+
+        #scatter-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .scatter-video {
+            position: absolute;
+            border: 3px solid #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+            pointer-events: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
 </head>
 <body>
 
-  <div class="quiz-card">
-    <div class="question-title">Are you Gay?</div>
+    <!-- Canvas for 3D Hearts -->
+    <canvas id="three-canvas"></canvas>
 
-    <div class="options-grid">
-      <button class="option-btn" data-correct="false">No</button>
-      <button class="option-btn" data-correct="true">Yes</button>
-      <button class="option-btn" data-correct="false">Maybe</button>
-      <button class="option-btn" data-correct="false">I don't know</button>
+    <!-- CAPTCHA Screen -->
+    <div id="captcha-card" class="card">
+        <h2>Security Check</h2>
+        <p style="margin-bottom: 25px; color: #666; font-size: 1.1rem;">Please verify that you are human before proceeding.</p>
+        <div class="captcha-box">
+            <div class="captcha-checkbox-container">
+                <input type="checkbox" id="captcha-checkbox" onclick="verifyCaptcha()">
+                <label for="captcha-checkbox">I'm not a robot</label>
+            </div>
+            <div class="captcha-logo">
+                <strong>reCAPTCHA</strong><br><small>Privacy - Terms</small>
+            </div>
+        </div>
+        <button id="captcha-btn" class="btn" onclick="startQuiz()" disabled style="width: 100%;">Continue to Quiz</button>
     </div>
 
-    <div id="feedback" class="feedback-msg"></div>
-  </div>
+    <!-- Quiz Screen -->
+    <div id="quiz-card" class="card hidden">
+        <h2 id="question-text">Question 1: Are you gay?</h2>
+        <div class="options-container">
+            <button id="btn-a" class="btn" onclick="handleRightAnswer()">Option A: nope</button>
+            <button id="btn-b" class="btn" onclick="handleWrongAnswer()">Option B: idk</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
 
-  <div id="scatter-container"></div>
+    <!-- Scatter Video Container -->
+    <div id="scatter-container"></div>
 
-  <script>
-    const optionBtns = document.querySelectorAll('.option-btn');
-    const feedback = document.getElementById('feedback');
-    const scatterContainer = document.getElementById('scatter-container');
-
-    const VIDEO_SRC = "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster).mp4";
-    const TOTAL_POPUPS = 30; // High count for dense screen coverage
-    let spawnInterval = null;
-
-    function clearVideos() {
-      if (spawnInterval) clearInterval(spawnInterval);
-      scatterContainer.innerHTML = '';
-    }
-
-    function triggerExtremeScatter() {
-      clearVideos();
-
-      let spawnedCount = 0;
-      let finishedCount = 0;
-
-      // Burst out a new video every 80 milliseconds
-      spawnInterval = setInterval(() => {
-        if (spawnedCount >= TOTAL_POPUPS) {
-          clearInterval(spawnInterval);
-          return;
+    <script>
+        /* --- CAPTCHA Logic --- */
+        function verifyCaptcha() {
+            const checkbox = document.getElementById('captcha-checkbox');
+            const captchaBtn = document.getElementById('captcha-btn');
+            captchaBtn.disabled = !checkbox.checked;
         }
 
-        const video = document.createElement('video');
-        video.src = VIDEO_SRC;
-        video.className = 'scatter-video';
-        video.playsInline = true;
+        function startQuiz() {
+            document.getElementById('captcha-card').classList.add('hidden');
+            document.getElementById('quiz-card').classList.remove('hidden');
+            loadQuestion();
+        }
 
-        // Unmute only the very first video to keep clean audio
-        video.muted = (spawnedCount !== 0);
+        /* --- Quiz Logic --- */
+        const questions = [
+            { question: "Are you gay?", optionA: "Big No", optionB: "Idk u nigga" },
+            { question: "Are you sure?", optionA: "YES", optionB: "I lied.. yes I am gay" },
+            { question: "Final Answer?", optionA: "YES", optionB: "I am gay fr" }
+        ];
 
-        // 1. Randomize dimensions (ranging from 160px to 420px wide)
-        const randomWidth = Math.floor(Math.random() * 260) + 160;
-        const randomHeight = Math.floor(randomWidth * 0.5625); // 16:9 ratio
-        video.style.width = `${randomWidth}px`;
-        video.style.height = `${randomHeight}px`;
+        let currentQuestion = 0;
+        const VIDEO_SRC = "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1";
+        const TOTAL_POPUPS = 15;
+        let spawnInterval = null;
 
-        // 2. Allow placement across or slightly off screen edges
-        const randomTop = Math.floor(Math.random() * (window.innerHeight - 100)) - 50;
-        const randomLeft = Math.floor(Math.random() * (window.innerWidth - 100)) - 50;
-        video.style.top = `${randomTop}px`;
-        video.style.left = `${randomLeft}px`;
+        const questionText = document.getElementById('question-text');
+        const btnA = document.getElementById('btn-a');
+        const btnB = document.getElementById('btn-b');
+        const feedback = document.getElementById('feedback');
+        const scatterContainer = document.getElementById('scatter-container');
 
-        // 3. Randomize rotation (-35 to +35 degrees) and depth layer
-        const randomAngle = Math.floor(Math.random() * 70) - 35;
-        const randomZIndex = Math.floor(Math.random() * 100) + 100;
-        video.style.transform = `rotate(${randomAngle}deg)`;
-        video.style.zIndex = randomZIndex;
+        // Dodge logic active ONLY after Question 1 (starting on Question 2)
+        btnA.addEventListener('mouseenter', () => {
+            if (currentQuestion > 0) {
+                const maxX = window.innerWidth - btnA.offsetWidth - 20;
+                const maxY = window.innerHeight - btnA.offsetHeight - 20;
 
-        scatterContainer.appendChild(video);
+                const randomX = Math.max(20, Math.floor(Math.random() * maxX));
+                const randomY = Math.max(20, Math.floor(Math.random() * maxY));
 
-        video.play().catch(err => console.log("Autoplay error:", err));
-
-        // Track video completion
-        video.addEventListener('ended', () => {
-          finishedCount++;
-          if (finishedCount >= TOTAL_POPUPS) {
-            clearVideos();
-            feedback.textContent = "All videos finished. Try answering again!";
-            optionBtns.forEach(btn => btn.disabled = false);
-          }
+                btnA.style.position = 'fixed';
+                btnA.style.left = `${randomX}px`;
+                btnA.style.top = `${randomY}px`;
+            }
         });
 
-        spawnedCount++;
-      }, 80); // Speed of burst
-    }
-
-    optionBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const isCorrect = btn.getAttribute('data-correct') === 'true';
-
-        if (isCorrect) {
-          clearVideos();
-          feedback.textContent = "Correct answer!";
-          feedback.className = "feedback-msg correct";
-        } else {
-          feedback.textContent = "Wrong answer! Pop-ups cascading...";
-          feedback.className = "feedback-msg wrong";
-
-          // Lock buttons during video sequence
-          optionBtns.forEach(b => b.disabled = true);
-
-          triggerExtremeScatter();
+        function resetBtnAPosition() {
+            btnA.style.position = 'relative';
+            btnA.style.left = 'auto';
+            btnA.style.top = 'auto';
         }
-      });
-    });
-  </script>
 
+        function loadQuestion() {
+            resetBtnAPosition();
+            const q = questions[currentQuestion];
+            questionText.textContent = q.question;
+            btnA.textContent = q.optionA;
+            btnB.textContent = q.optionB;
+            feedback.textContent = '';
+            btnA.disabled = false;
+            btnB.disabled = false;
+        }
+
+        function clearVideos() {
+            if (spawnInterval) clearInterval(spawnInterval);
+            scatterContainer.innerHTML = '';
+        }
+
+        function handleRightAnswer() {
+            btnA.disabled = true;
+            btnB.disabled = true;
+            feedback.textContent = "Correct! ❤️";
+            
+            // Trigger 3D falling hearts on Question 1
+            if (currentQuestion === 0) {
+                triggerFallingHearts();
+            }
+
+            setTimeout(() => {
+                advanceQuestion();
+            }, 3000);
+        }
+
+        function handleWrongAnswer() {
+            btnA.disabled = true;
+            btnB.disabled = true;
+            feedback.textContent = "Wrong Answer!";
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            triggerExtremeScatter();
+        }
+
+        function advanceQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                questionText.textContent = "Quiz Finished!";
+                document.querySelector('.options-container').style.display = 'none';
+                feedback.textContent = "Thanks for playing!";
+            }
+        }
+
+        function triggerExtremeScatter() {
+            let spawnedCount = 0;
+            let finishedCount = 0;
+
+            spawnInterval = setInterval(() => {
+                if (spawnedCount >= TOTAL_POPUPS) {
+                    clearInterval(spawnInterval);
+                    return;
+                }
+
+                spawnedCount++;
+
+                const iframe = document.createElement('iframe');
+                iframe.src = VIDEO_SRC;
+                iframe.className = 'scatter-video';
+                iframe.allowFullscreen = true;
+                iframe.allow = "autoplay; encrypted-media";
+
+                const randomWidth = Math.floor(Math.random() * 200) + 160;
+                const randomHeight = Math.floor(randomWidth * 0.5625);
+                iframe.style.width = `${randomWidth}px`;
+                iframe.style.height = `${randomHeight}px`;
+
+                const randomTop = Math.floor(Math.random() * (window.innerHeight - randomHeight));
+                const randomLeft = Math.floor(Math.random() * (window.innerWidth - randomWidth));
+                iframe.style.top = `${randomTop}px`;
+                iframe.style.left = `${randomLeft}px`;
+
+                const randomAngle = Math.floor(Math.random() * 60) - 30;
+                iframe.style.transform = `rotate(${randomAngle}deg)`;
+
+                scatterContainer.appendChild(iframe);
+
+                setTimeout(() => {
+                    finishedCount++;
+                    if (finishedCount >= TOTAL_POPUPS) {
+                        clearVideos();
+                        advanceQuestion();
+                    }
+                }, 4000);
+            }, 100);
+        }
+
+        /* --- 3D Falling Hearts Engine (Three.js) --- */
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 30;
+
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(0, 10, 10);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0xffb6c1, 0.8));
+
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo(0, 0);
+        heartShape.bezierCurveTo(0, 0.3, -0.3, 0.6, -0.6, 0.6);
+        heartShape.bezierCurveTo(-1.1, 0.6, -1.1, -0.1, -1.1, -0.1);
+        heartShape.bezierCurveTo(-1.1, -0.5, -0.7, -0.9, 0, -1.3);
+        heartShape.bezierCurveTo(0.7, -0.9, 1.1, -0.5, 1.1, -0.1);
+        heartShape.bezierCurveTo(1.1, -0.1, 1.1, 0.6, 0.6, 0.6);
+        heartShape.bezierCurveTo(0.3, 0.6, 0, 0.3, 0, 0);
+
+        const extrudeSettings = { depth: 0.3, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.05, bevelThickness: 0.05 };
+        const heartGeometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+        const heartMaterial = new THREE.MeshPhongMaterial({ color: 0xff0055, shininess: 80 });
+
+        const hearts = [];
+
+        function spawn3DHeart() {
+            const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+            heart.position.x = (Math.random() - 0.5) * 35;
+            heart.position.y = 18 + Math.random() * 5;
+            heart.position.z = (Math.random() - 0.5) * 10;
+
+            const scale = Math.random() * 1.5 + 1;
+            heart.scale.set(scale, scale, scale);
+
+            heart.userData = {
+                speedY: Math.random() * 0.12 + 0.08,
+                rotSpeedX: (Math.random() - 0.5) * 0.04,
+                rotSpeedY: (Math.random() - 0.5) * 0.04
+            };
+
+            scene.add(heart);
+            hearts.push(heart);
+        }
+
+        let animationId = null;
+
+        function triggerFallingHearts() {
+            for (let i = 0; i < 35; i++) {
+                setTimeout(spawn3DHeart, i * 80);
+            }
+            if (!animationId) {
+                animateHearts();
+            }
+        }
+
+        function animateHearts() {
+            animationId = requestAnimationFrame(animateHearts);
+
+            for (let i = hearts.length - 1; i >= 0; i--) {
+                const h = hearts[i];
+                h.position.y -= h.userData.speedY;
+                h.rotation.x += h.userData.rotSpeedX;
+                h.rotation.y += h.userData.rotSpeedY;
+
+                if (h.position.y < -20) {
+                    scene.remove(h);
+                    hearts.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
 </body>
 </html>
